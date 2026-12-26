@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>UNNAMED SDK demo</title>
+<style>body{font-family:system-ui;background:#0b0b0f;color:#eee;max-width:640px;margin:40px auto;padding:0 16px}
+input,button{padding:10px;border-radius:8px;border:1px solid #333;background:#16161d;color:#eee;width:100%;margin:6px 0;box-sizing:border-box}
+button{background:#eee;color:#111;font-weight:600;cursor:pointer}pre{background:#16161d;padding:12px;border-radius:8px;overflow:auto;font-size:12px}
+a{color:#9cf}</style>
+<h1>UNNAMED 隐私交易 · 终端接入 Demo</h1>
+<p>价格公开，持仓无名。本页只查价/看池子，不连钱包、不动资金。隐私买入走深链到官网自托管完成。</p>
+<label>代币合约</label><input id="token" value="0x55d398326f99059ff775485246999027b3197955">
+<label>买入 BNB</label><input id="amt" value="0.01">
+<button id="q">查隐私买入报价</button>
+<button id="go">隐私买入（跳官网）</button>
+<pre id="out">加载中…</pre>
+<script type="module">
+import { UnnamedClient, parseUnits, formatUnits, deepLink } from '../src/index.js';
+const c = new UnnamedClient(), out = document.getElementById('out');
+const show = (x) => out.textContent = typeof x === 'string' ? x : JSON.stringify(x, null, 2);
+try { const [h, s] = await Promise.all([c.health(), c.poolStats()]);
+  show(`服务正常 chainId=${h.chainId}\n池内票据 ${s.noteCount} 张，隐私 BNB ${formatUnits(s.bnbNoteOutstandingWei)}`);
+} catch (e) { show('加载失败: ' + e.message); }
+document.getElementById('q').onclick = async () => {
+  try { const q = await c.quote({ token: token.value.trim(), side: 'buy', amountWei: parseUnits(amt.value.trim()) });
+    show(`${amt.value} BNB → 约 ${formatUnits(q.estimatedOutWei, q.decimals)} ${q.symbol}\n路由 ${q.route}（通道 ${q.channelId}）\n服务费 ${formatUnits(q.serviceFeeWei)} BNB（1%）\n最少到账 ${formatUnits(q.minAmountOutWei, q.decimals)} ${q.symbol}`);
+  } catch (e) { show('查价失败: ' + e.message); } };
+document.getElementById('go').onclick = () =>
+  location.href = deepLink({ token: token.value.trim(), amount: amt.value.trim(), ref: 'sdk-demo' });
+</script>
