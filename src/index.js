@@ -1,9 +1,9 @@
-// @unnamed/shield-sdk v0.1.0 — zero-dependency ESM client.
+// @unnamed/shield-sdk — zero-dependency ESM client (snarkjs is an
+// optional peer, only needed for local proving).
 // Read/quote path talks to the live relay API. Write path orchestrates
-// deposit (wallet-signed) and proof-bound trade/withdraw submission;
-// proof generation itself is an injected adapter (see README: the
-// reference prover is the open-source frontend note core, extraction
-// into this package is the next step — do not fake proofs).
+// deposit (wallet-signed) and proof-bound trade/withdraw submission.
+// Proof generation: createProver() in ./prover.js (extracted note core
+// + artifact loader); a custom ProverAdapter can still be injected.
 
 export const DEFAULT_BASE_URL = 'https://relay.unnamed.meme';
 export const BSC_CHAIN_ID = 56;
@@ -118,8 +118,19 @@ export class UnnamedClient {
   /** Submit a proof-bound trade/withdraw to the relayer (relayer pays gas,
    *  cannot alter proof-bound params). Payload shapes mirror the live
    *  frontend: POST /relay/trade | /relay/withdraw. */
-  submitTrade(payload) { validateTradePayload(payload); return this.#post('/relay/trade', { routerAddress: SHIELD_ROUTER, ...payload }); }
-  submitWithdraw(payload) { validateWithdrawPayload(payload); return this.#post('/relay/withdraw', { routerAddress: SHIELD_ROUTER, ...payload }); }
+  // Whitelist wire fields: prover results also carry local bookkeeping
+  // (pending/changeNote/outTemplate with note secrets) which must
+  // NEVER be sent to the relayer.
+  submitTrade(payload) {
+    validateTradePayload(payload);
+    const { proof, publicSignals, token, minAmountOut, outOwnerId, outBlinding, extraData = '0x' } = payload;
+    return this.#post('/relay/trade', { routerAddress: SHIELD_ROUTER, proof, publicSignals, token, minAmountOut, outOwnerId, outBlinding, extraData });
+  }
+  submitWithdraw(payload) {
+    validateWithdrawPayload(payload);
+    const { proof, publicSignals, token = '0x0000000000000000000000000000000000000000', recipient, amountW } = payload;
+    return this.#post('/relay/withdraw', { routerAddress: SHIELD_ROUTER, proof, publicSignals, token, recipient, amountW });
+  }
 
   /** Full private buy/sell: quote -> prover.proveTrade -> relayer submit.
    *  prover adapter interface: proveTrade({quote, token, side, amountWei})
@@ -161,7 +172,24 @@ export function validateWithdrawPayload(p = {}) {
   if (!isDecArray(p.proof, 16)) throw new UnnamedError('proof must be 16 decimal strings', { code: 'INVALID_PROOF' });
   if (!isDecArray(p.publicSignals, 6)) throw new UnnamedError('publicSignals must be 6 decimal strings', { code: 'INVALID_PROOF' });
   if (!isAddress(p.recipient)) throw new UnnamedError('invalid recipient', { code: 'INVALID_ADDRESS' });
+  if (p.token != null && !isAddress(p.token)) throw new UnnamedError('invalid token', { code: 'INVALID_ADDRESS' });
   if (p.amountW == null || !/^\d+$/.test(String(p.amountW))) throw new UnnamedError('amountW required', { code: 'INVALID_PROOF' });
   return true;
 }
 export default UnnamedClient;
+
+export {
+  createProver, createMemoryNoteStore, syncNoteTree, parseLeavesPage,
+  ProverError, DEFAULT_CIRCUITS, ZERO_ADDRESS,
+} from './prover.js';
+export {
+  loadArtifacts, prefetchArtifacts, releaseArtifactMemory,
+  detectProverSupport, safariVersion, gzipSupported, gunzip, sha256Hex,
+} from './artifacts.js';
+export {
+  ShieldMerkleTree, SHIELD_DEPTH, EMPTY_ROOT, makeDepositNote,
+  buildTradeInput, buildWithdrawInput, finalizeOutNote,
+  commitmentOfFields, assetIdForToken,
+} from './shield-notes.js';
+export { ownerId, randomField, FIELD_R } from './poseidon2.js';
+export { keccak256Hex } from './keccak.js';

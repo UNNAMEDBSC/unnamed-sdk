@@ -1,1 +1,61 @@
-{"description":"UNNAMED privacy trading SDK for BSC terminals: quote, deposit, private buy/sell, withdraw.","engines":{"node":">=18"},"exports":{".":{"default":"./src/index.js","types":"./src/index.d.ts"}},"license":"MIT","main":"src/index.js","name":"@unnamed/shield-sdk","scripts":{"demo:quote":"node examples/node-quote.mjs","test":"node --test test/*.test.mjs"},"type":"module","types":"src/index.d.ts","version":"0.1.0"}
+{
+  "description": "UNNAMED privacy trading SDK for BSC terminals: quote, deposit, local ZK proving (spend/withdraw), private buy/sell, withdraw.",
+  "engines": {
+    "node": ">=18"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./prover": {
+      "types": "./src/index.d.ts",
+      "default": "./src/prover.js"
+    },
+    "./artifacts": {
+      "types": "./src/index.d.ts",
+      "default": "./src/artifacts.js"
+    },
+    "./shield-notes": {
+      "types": "./src/index.d.ts",
+      "default": "./src/shield-notes.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "license": "MIT",
+  "main": "src/index.js",
+  "name": "@unnamed/shield-sdk",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo:quote": "node examples/node-quote.mjs",
+    "demo:prover": "node examples/mock-prover.mjs"
+  },
+  "type": "module",
+  "types": "src/index.d.ts",
+  "version": "0.2.0",
+  "files": [
+    "src",
+    "examples",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "peerDependencies": {
+    "snarkjs": "^0.7.0"
+  },
+  "peerDependenciesMeta": {
+    "snarkjs": {
+      "optional": true
+    }
+  },
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UNNAMEDBSC/unnamed-sdk.git"
+  },
+  "homepage": "https://unnamed.meme",
+  "publishConfig": {
+    "access": "public"
+  }
+}
